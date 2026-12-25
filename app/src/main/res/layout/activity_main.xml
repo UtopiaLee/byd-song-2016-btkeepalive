@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#12161F"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="比亚迪宋 2016 蓝牙常开助手 (Android 4.2.2)"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_service_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="守护状态：检测中..."
+            android:textColor="#4CAF50"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/tv_bt_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="蓝牙状态：检测中..."
+            android:textColor="#CFD8DC"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tv_bt_pkg"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="蓝牙音乐包名：自动识别"
+            android:textColor="#B0BEC5"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_toggle_service"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:text="启动守护服务"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btn_manual_resume"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="立即恢复蓝牙播放"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btn_scan_bt_pkg"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="选择蓝牙音乐App"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_kickstart_bt"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="激活原厂蓝牙再回桌面"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btn_custom_action"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="配置私有播放广播"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btn_export_diag"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="导出蓝牙信息到U盘"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="#1D2330"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <CheckBox
+                android:id="@+id/cb_keep_bt_on"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="蓝牙常开守护（标准蓝牙自动重开 + 定期保活原厂蓝牙服务）"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <CheckBox
+                android:id="@+id/cb_keep_music"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="离开蓝牙音乐页面后自动恢复播放"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <CheckBox
+                android:id="@+id/cb_auto_play_connect"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="蓝牙连上手机后自动开启通道并播放"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <CheckBox
+                android:id="@+id/cb_floating_ball"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="显示悬浮迷你「BT续播」球（单击续播 / 长按打开本软件）"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <CheckBox
+                android:id="@+id/cb_boot_kickstart"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="开机自动打开一次原厂蓝牙App激活模块后返回桌面"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <CheckBox
+                android:id="@+id/cb_hold_focus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="保持媒体音频焦点（仅当切桌面断声时勾选）"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <CheckBox
+                android:id="@+id/cb_auto_boot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="车机通电开机自动启动守护"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tv_delay_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="离开蓝牙页后恢复延迟：900 ms"
+                android:textColor="#E0E0E0"
+                android:textSize="15sp" />
+
+            <SeekBar
+                android:id="@+id/sb_delay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="实时诊断日志（最近 25 条）"
+                android:textColor="#B0BEC5"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btn_clear_log"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="清空日志"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_last_log"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="#0D1017"
+            android:padding="10dp"
+            android:text="运行日志：尚未运行"
+            android:textColor="#90CAF9"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>
