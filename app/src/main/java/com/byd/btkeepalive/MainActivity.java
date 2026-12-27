@@ -12,42 +12,46 @@ import android.content.IntentFilter;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.List;
 
 /**
- * 适配车机横屏大字体的主控界面（Android 4.2.2 原生控件，零依赖、不闪退）
+ * 适配车机横屏的现代卡片式主控界面（Android 4.2.2 原生控件，零依赖、不闪退）
  */
 public class MainActivity extends Activity {
 
+    private View viewStatusDot;
     private TextView tvStatus;
     private TextView tvBtState;
     private TextView tvCurrentPkg;
     private TextView tvDelayValue;
     private TextView tvLastLog;
 
-    private CheckBox cbKeepBtOn;
-    private CheckBox cbKeepMusic;
-    private CheckBox cbAutoPlayConnect;
-    private CheckBox cbFloatingBall;
-    private CheckBox cbBootKickstart;
-    private CheckBox cbHoldFocus;
-    private CheckBox cbAutoBoot;
+    private Switch swBtPower;
+    private Switch swServiceGuard;
+    private Switch swKeepBtOn;
+    private Switch swKeepMusic;
+    private Switch swAutoPlayConnect;
+    private Switch swFloatingBall;
+    private Switch swBootKickstart;
+    private Switch swHoldFocus;
+    private Switch swAutoBoot;
     private SeekBar sbDelay;
 
-    private Button btnToggleService;
     private Button btnScanBtPkg;
     private Button btnManualResume;
     private Button btnKickstartBt;
     private Button btnCustomAction;
     private Button btnExportDiag;
     private Button btnClearLog;
+
+    private boolean isUpdatingSwitches = false;
 
     private final BroadcastReceiver uiRefreshReceiver = new BroadcastReceiver() {
         @Override
@@ -75,7 +79,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        registerReceiver(uiRefreshReceiver, new IntentFilter(BtKeepAliveService.ACTION_STATUS_CHANGED));
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(BtKeepAliveService.ACTION_STATUS_CHANGED);
+        filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+        registerReceiver(uiRefreshReceiver, filter);
         refreshStatus();
     }
 
@@ -89,22 +96,24 @@ public class MainActivity extends Activity {
     }
 
     private void bindViews() {
+        viewStatusDot = findViewById(R.id.view_status_dot);
         tvStatus = (TextView) findViewById(R.id.tv_service_status);
         tvBtState = (TextView) findViewById(R.id.tv_bt_state);
         tvCurrentPkg = (TextView) findViewById(R.id.tv_bt_pkg);
         tvDelayValue = (TextView) findViewById(R.id.tv_delay_value);
         tvLastLog = (TextView) findViewById(R.id.tv_last_log);
 
-        cbKeepBtOn = (CheckBox) findViewById(R.id.cb_keep_bt_on);
-        cbKeepMusic = (CheckBox) findViewById(R.id.cb_keep_music);
-        cbAutoPlayConnect = (CheckBox) findViewById(R.id.cb_auto_play_connect);
-        cbFloatingBall = (CheckBox) findViewById(R.id.cb_floating_ball);
-        cbBootKickstart = (CheckBox) findViewById(R.id.cb_boot_kickstart);
-        cbHoldFocus = (CheckBox) findViewById(R.id.cb_hold_focus);
-        cbAutoBoot = (CheckBox) findViewById(R.id.cb_auto_boot);
+        swBtPower = (Switch) findViewById(R.id.sw_bt_power);
+        swServiceGuard = (Switch) findViewById(R.id.sw_service_guard);
+        swKeepBtOn = (Switch) findViewById(R.id.sw_keep_bt_on);
+        swKeepMusic = (Switch) findViewById(R.id.sw_keep_music);
+        swAutoPlayConnect = (Switch) findViewById(R.id.sw_auto_play_connect);
+        swFloatingBall = (Switch) findViewById(R.id.sw_floating_ball);
+        swBootKickstart = (Switch) findViewById(R.id.sw_boot_kickstart);
+        swHoldFocus = (Switch) findViewById(R.id.sw_hold_focus);
+        swAutoBoot = (Switch) findViewById(R.id.sw_auto_boot);
         sbDelay = (SeekBar) findViewById(R.id.sb_delay);
 
-        btnToggleService = (Button) findViewById(R.id.btn_toggle_service);
         btnScanBtPkg = (Button) findViewById(R.id.btn_scan_bt_pkg);
         btnManualResume = (Button) findViewById(R.id.btn_manual_resume);
         btnKickstartBt = (Button) findViewById(R.id.btn_kickstart_bt);
@@ -114,13 +123,15 @@ public class MainActivity extends Activity {
     }
 
     private void initValues() {
-        cbKeepBtOn.setChecked(Prefs.isKeepBtOn(this));
-        cbKeepMusic.setChecked(Prefs.isKeepMusicPlaying(this));
-        cbAutoPlayConnect.setChecked(Prefs.isAutoPlayOnConnect(this));
-        cbFloatingBall.setChecked(Prefs.isShowFloatingBall(this));
-        cbBootKickstart.setChecked(Prefs.isBootKickstartBt(this));
-        cbHoldFocus.setChecked(Prefs.isHoldAudioFocus(this));
-        cbAutoBoot.setChecked(Prefs.isAutoBoot(this));
+        isUpdatingSwitches = true;
+        swKeepBtOn.setChecked(Prefs.isKeepBtOn(this));
+        swKeepMusic.setChecked(Prefs.isKeepMusicPlaying(this));
+        swAutoPlayConnect.setChecked(Prefs.isAutoPlayOnConnect(this));
+        swFloatingBall.setChecked(Prefs.isShowFloatingBall(this));
+        swBootKickstart.setChecked(Prefs.isBootKickstartBt(this));
+        swHoldFocus.setChecked(Prefs.isHoldAudioFocus(this));
+        swAutoBoot.setChecked(Prefs.isAutoBoot(this));
+        isUpdatingSwitches = false;
 
         int delay = Prefs.getResumeDelayMs(this);
         sbDelay.setMax(28); // 200ms ~ 3000ms，每步 100ms
@@ -129,30 +140,101 @@ public class MainActivity extends Activity {
     }
 
     private void bindListeners() {
-        cbKeepBtOn.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        // 真正的蓝牙开关（Switch）：直接开/关标准蓝牙，并在外挂蓝牙车机上联动保活原厂蓝牙服务
+        swBtPower.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
+                BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+                if (isChecked) {
+                    Prefs.setKeepBtOn(MainActivity.this, true);
+                    isUpdatingSwitches = true;
+                    swKeepBtOn.setChecked(true);
+                    isUpdatingSwitches = false;
+                    if (adapter != null) {
+                        try {
+                            adapter.enable();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    CarBtInspector.keepOriginalBtServicesAlive(MainActivity.this);
+                    Toast.makeText(MainActivity.this, "已开启蓝牙", Toast.LENGTH_SHORT).show();
+                } else {
+                    // 用户手动关闭蓝牙时，同步暂停“断开关自动重开”，避免刚关又被拉起
+                    Prefs.setKeepBtOn(MainActivity.this, false);
+                    isUpdatingSwitches = true;
+                    swKeepBtOn.setChecked(false);
+                    isUpdatingSwitches = false;
+                    if (adapter != null) {
+                        try {
+                            adapter.disable();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    Toast.makeText(MainActivity.this, "已关闭蓝牙", Toast.LENGTH_SHORT).show();
+                }
+                refreshStatus();
+            }
+        });
+
+        // 后台守护总开关（Switch）
+        swServiceGuard.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
+                if (isChecked) {
+                    Prefs.setServiceEnabled(MainActivity.this, true);
+                    startService(new Intent(MainActivity.this, BtKeepAliveService.class));
+                    Toast.makeText(MainActivity.this, "已开启后台常开守护", Toast.LENGTH_SHORT).show();
+                } else {
+                    Prefs.setServiceEnabled(MainActivity.this, false);
+                    stopService(new Intent(MainActivity.this, BtKeepAliveService.class));
+                    Toast.makeText(MainActivity.this, "已关闭后台常开守护", Toast.LENGTH_SHORT).show();
+                }
+                refreshStatus();
+            }
+        });
+
+        swKeepBtOn.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
                 Prefs.setKeepBtOn(MainActivity.this, isChecked);
             }
         });
 
-        cbKeepMusic.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        swKeepMusic.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
                 Prefs.setKeepMusicPlaying(MainActivity.this, isChecked);
             }
         });
 
-        cbAutoPlayConnect.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        swAutoPlayConnect.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
                 Prefs.setAutoPlayOnConnect(MainActivity.this, isChecked);
             }
         });
 
-        cbFloatingBall.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        swFloatingBall.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
                 Prefs.setShowFloatingBall(MainActivity.this, isChecked);
                 if (isServiceRunning()) {
                     Intent i = new Intent(MainActivity.this, BtKeepAliveService.class);
@@ -162,23 +244,32 @@ public class MainActivity extends Activity {
             }
         });
 
-        cbBootKickstart.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        swBootKickstart.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
                 Prefs.setBootKickstartBt(MainActivity.this, isChecked);
             }
         });
 
-        cbHoldFocus.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        swHoldFocus.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
                 Prefs.setHoldAudioFocus(MainActivity.this, isChecked);
             }
         });
 
-        cbAutoBoot.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        swAutoBoot.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (isUpdatingSwitches) {
+                    return;
+                }
                 Prefs.setAutoBoot(MainActivity.this, isChecked);
             }
         });
@@ -199,22 +290,6 @@ public class MainActivity extends Activity {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-            }
-        });
-
-        btnToggleService.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isServiceRunning()) {
-                    Prefs.setServiceEnabled(MainActivity.this, false);
-                    stopService(new Intent(MainActivity.this, BtKeepAliveService.class));
-                    Toast.makeText(MainActivity.this, "已停止蓝牙常开守护", Toast.LENGTH_SHORT).show();
-                } else {
-                    Prefs.setServiceEnabled(MainActivity.this, true);
-                    startService(new Intent(MainActivity.this, BtKeepAliveService.class));
-                    Toast.makeText(MainActivity.this, "已启动蓝牙常开守护", Toast.LENGTH_SHORT).show();
-                }
-                refreshStatus();
             }
         });
 
@@ -264,7 +339,7 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 btnExportDiag.setEnabled(false);
-                btnExportDiag.setText("正在导出...");
+                btnExportDiag.setText("导出中...");
                 new Thread(new Runnable() {
                     @Override
                     public void run() {
@@ -273,7 +348,7 @@ public class MainActivity extends Activity {
                             @Override
                             public void run() {
                                 btnExportDiag.setEnabled(true);
-                                btnExportDiag.setText("导出车机蓝牙信息到U盘");
+                                btnExportDiag.setText("导出蓝牙到U盘");
                                 Prefs.setLastLog(MainActivity.this, result);
                                 refreshStatus();
                                 Toast.makeText(MainActivity.this, result, Toast.LENGTH_LONG).show();
@@ -353,22 +428,31 @@ public class MainActivity extends Activity {
 
     private void refreshStatus() {
         boolean running = isServiceRunning();
-        tvStatus.setText(running ? "守护状态：运行中（前台保活）" : "守护状态：已停止");
-        tvStatus.setTextColor(running ? 0xFF4CAF50 : 0xFFFF5252);
-        btnToggleService.setText(running ? "停止守护服务" : "启动守护服务");
+        tvStatus.setText(running ? "守护运行中" : "守护已停止");
+        tvStatus.setTextColor(running ? 0xFF00E676 : 0xFFFF5252);
+        viewStatusDot.setBackgroundResource(running ? R.drawable.dot_online : R.drawable.dot_offline);
 
         BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        boolean btOn;
         if (adapter == null) {
-            tvBtState.setText("蓝牙硬件：外挂车机蓝牙模块（非标准Android适配器）");
+            btOn = Prefs.isKeepBtOn(this);
+            tvBtState.setText(btOn ? "外挂车机蓝牙模块 · 已开启保活" : "外挂车机蓝牙模块 · 已暂停保活");
         } else {
-            tvBtState.setText(adapter.isEnabled() ? "标准蓝牙状态：已开启" : "标准蓝牙状态：已关闭");
+            btOn = adapter.isEnabled();
+            tvBtState.setText(btOn ? "标准蓝牙已开启" : "标准蓝牙已关闭");
         }
+
+        isUpdatingSwitches = true;
+        swServiceGuard.setChecked(running);
+        swBtPower.setChecked(btOn);
+        swKeepBtOn.setChecked(Prefs.isKeepBtOn(this));
+        isUpdatingSwitches = false;
 
         String pkg = Prefs.getBtAppPackage(this);
         String customAct = Prefs.getCustomPlayAction(this);
         String extra = customAct.length() > 0 ? (" | 私有广播：" + customAct) : "";
         tvCurrentPkg.setText("蓝牙音乐包名：" + (pkg.length() == 0 ? "自动识别" : pkg) + extra);
-        tvLastLog.setText("运行日志（最新在上）：\n" + Prefs.getLogHistory(this));
+        tvLastLog.setText(Prefs.getLogHistory(this));
     }
 
     @SuppressWarnings("deprecation")
