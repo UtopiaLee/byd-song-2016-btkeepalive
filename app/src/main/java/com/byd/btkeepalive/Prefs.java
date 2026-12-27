@@ -85,10 +85,10 @@ public final class Prefs {
     }
 
     /**
-     * 桌面/导航界面显示悬浮迷你续播按钮（默认开启，可拖动）
+     * 桌面/导航界面显示悬浮迷你续播按钮（默认关闭，用户可在界面开关中手动开启/关闭）
      */
     public static boolean isShowFloatingBall(Context context) {
-        return sp(context).getBoolean(KEY_SHOW_FLOATING_BALL, true);
+        return sp(context).getBoolean(KEY_SHOW_FLOATING_BALL, false);
     }
 
     public static void setShowFloatingBall(Context context, boolean enabled) {
